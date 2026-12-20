@@ -10,13 +10,13 @@ A static site that shows movies celebrating a modulo-5 anniversary (5, 10, 15, 2
 2. **`node scripts/build.js`** decrypts the cache, identifies movies whose release date falls in the current ISO week with a 5-year anniversary, and generates static HTML pages in `docs/`.
 3. **GitHub Pages** serves `docs/` as the published site. The `index.html` automatically redirects to the current week via JavaScript.
 
-The encrypted data is committed to the repo so the build can run anywhere (local or CI), but the decryption key stays in `.env` (or a GitHub secret).
+The monthly Pages workflow always fetches fresh data. Generated HTML and the encrypted cache stay out of Git. Local builds reject caches aged 150 days or older. Check last-refresh.txt for the last successful deployment and retry failed runs via Actions → Refresh and deploy.
 
 ## Quick start
 
 ```bash
 cp .env.template .env
-# Fill in TMDB_API_KEY and DATA_ENCRYPTION_KEY
+# Fill in TMDB_TOKEN and DATA_ENCRYPTION_KEY
 
 npm run fetch-data   # ~10 minutes (2500 TMDB API calls)
 npm run build        # generates docs/

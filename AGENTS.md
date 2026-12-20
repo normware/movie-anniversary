@@ -36,7 +36,7 @@ docs/                 # GitHub Pages root (committed)
 - **Single CSS source**: `docs/style.css` is the canonical stylesheet (no `src/style.css`).
 - **Dependencies**: `node-fetch` (needed for Node 16; will be removed when we drop Node 16).
 - **TMDB retry**: `tmdbFetch` in `shared.js` retries up to 3 times with exponential backoff on non-200 responses.
-- **GitHub Actions**: `.github/workflows/yearly-refresh.yml` runs `npm run rebuild` on Jan 1 and commits changes back. Requires `TMDB_TOKEN` and `DATA_ENCRYPTION_KEY` as repo secrets.
+- **GitHub Actions**: `.github/workflows/refresh.yml` runs `npm run rebuild` monthly and deploys docs/ via Pages Actions. Requires `TMDB_TOKEN` and `DATA_ENCRYPTION_KEY` as repo secrets.
 
 ## Scripts
 
@@ -58,14 +58,14 @@ DATA_ENCRYPTION_KEY=   # 32+ chars for AES-256 encryption
 
 1. `npm run fetch-data` — refresh movie data from TMDB (takes ~10 min, 2500 API calls)
 2. `npm run build` — regenerate week pages
-3. Commit + push `docs/` and `src/movies.enc.json`
+3. Keep generated pages and encrypted data out of Git. Only commit source changes.
 
 For a quick refresh without re-fetching all data:
 - Just run `npm run build` — it reuses the encrypted cache.
 
 ## GitHub Pages
 
-The `docs/` folder is the publishing source. Configure in repo Settings > Pages > Source: "Deploy from branch" > `main` / `/docs`.
+The `docs/` folder is the publishing source. Use GitHub Actions as the Pages source. Local cache expires after 150 days.
 
 ## Future: Cloudflare Workers
 

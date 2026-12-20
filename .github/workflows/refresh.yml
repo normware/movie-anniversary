@@ -1,0 +1,66 @@
+name: Refresh and deploy
+on:
+  schedule:
+    - cron: '17 4 1 * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ['last-refresh.txt', '**.md']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node --test scripts/retention.test.js
+      - run: npm run rebuild
+        env:
+          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
+          DATA_ENCRYPTION_KEY: ${{ secrets.DATA_ENCRYPTION_KEY }}
+      - run: |
+          test -s docs/week/index.html
+          test -s docs/month/index.html
+          test -s docs/index.html
+      - uses: actions/upload-pages-artifact@v5.0.0
+        with:
+          path: docs
+          retention-days: 1
+
+  deploy:
+    needs: refresh
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+      contents: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v6.0.0
+      - id: deployment
+        uses: actions/deploy-pages@v5.0.1
+      # Record successful deployments and keep the public schedule active.
+      - uses: actions/checkout@v7.0.1
+      - run: |
+          date -u +%FT%TZ > last-refresh.txt
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add last-refresh.txt
+          git commit -m 'Record successful Pages refresh'
+          git push origin HEAD:main

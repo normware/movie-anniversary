@@ -80,8 +80,11 @@ async function main() {
   const allMovies = [];
   const uniqueIds = new Set();
 
-  for (let year = MIN_YEAR; year <= MAX_YEAR; year++) {
-    const movies = await fetchYearMovies(year);
+  const fetchedAt = new Date().toISOString();
+  const concurrency = 6;
+  for (let year = MIN_YEAR; year <= MAX_YEAR; year += concurrency) {
+    const years = Array.from({ length: Math.min(concurrency, MAX_YEAR - year + 1) }, (_, i) => year + i);
+    const movies = (await Promise.all(years.map(y => fetchYearMovies(y)))).flat();
     for (const m of movies) {
       if (!uniqueIds.has(m.id)) {
         uniqueIds.add(m.id);
@@ -112,7 +115,7 @@ async function main() {
 
   const payload = {
     version: 1,
-    fetchedAt: new Date().toISOString(),
+    fetchedAt,
     movieCount: allMovies.length,
     years: `${MIN_YEAR}–${MAX_YEAR}`,
     movies: allMovies,

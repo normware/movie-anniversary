@@ -1,3 +1,4 @@
+import { assertFresh } from './retention.js';
 import fs from 'fs';
 import path from 'path';
 import {
@@ -900,6 +901,7 @@ async function main() {
   }
   const encData = fs.readFileSync(ENC_FILE, 'utf8');
   const payload = decrypt(encData, encKey);
+  assertFresh(payload.fetchedAt);
   const movies = payload.movies;
   console.log(`  [INFO] Loaded ${movies.length} movies (fetched ${payload.fetchedAt})`);
 
